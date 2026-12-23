@@ -1,0 +1,16 @@
+<?php
+declare(strict_types=1);
+require_once dirname(__DIR__) . '/config/bootstrap.php'; require_admin();
+$counts = [];
+foreach (['menunggu_verifikasi','diterbitkan','ditolak','selesai'] as $status) {
+    $stmt = $pdo->prepare('SELECT COUNT(*) FROM barang WHERE status_laporan=?'); $stmt->execute([$status]); $counts[$status]=(int)$stmt->fetchColumn();
+}
+$pendingClaims = (int)$pdo->query("SELECT COUNT(*) FROM klaim_barang WHERE status_klaim='menunggu_verifikasi'")->fetchColumn();
+$recent = $pdo->query("SELECT b.id_barang,b.kode_laporan,b.judul,b.jenis_laporan,b.status_laporan,b.created_at,k.nama_kategori FROM barang b JOIN kategori_barang k ON k.id_kategori=b.id_kategori ORDER BY b.created_at DESC LIMIT 8")->fetchAll();
+$adminTitle='Dashboard'; require dirname(__DIR__).'/includes/admin_header.php';
+?>
+<div class="admin-heading"><div><span class="eyebrow">Ringkasan sistem</span><h1>Dashboard</h1><p>Selamat datang di panel pengelolaan TEMUKAMPUS.</p></div><a class="button button-primary" href="<?= e(url('admin/barang.php?status=menunggu_verifikasi')) ?>">Periksa laporan masuk</a></div>
+<div class="stat-grid"><article class="stat-card stat-warn"><span>Menunggu Verifikasi</span><strong><?= $counts['menunggu_verifikasi'] ?></strong><small>Perlu diperiksa</small></article><article class="stat-card stat-blue"><span>Diterbitkan</span><strong><?= $counts['diterbitkan'] ?></strong><small>Tampil untuk publik</small></article><article class="stat-card stat-red"><span>Ditolak</span><strong><?= $counts['ditolak'] ?></strong><small>Tidak diterbitkan</small></article><article class="stat-card stat-green"><span>Selesai</span><strong><?= $counts['selesai'] ?></strong><small>Penanganan selesai</small></article><article class="stat-card stat-blue"><span>Klaim Menunggu</span><strong><?= $pendingClaims ?></strong><small>Perlu diverifikasi</small></article></div>
+<section class="admin-panel"><div class="panel-heading"><div><h2>Klaim kepemilikan menunggu</h2><p>Periksa bukti kepemilikan sebelum menyetujui pengembalian barang.</p></div><a class="button button-primary" href="<?= e(url('admin/klaim.php?status=menunggu_verifikasi')) ?>">Periksa Klaim (<?= $pendingClaims ?>)</a></div></section>
+<section class="admin-panel"><div class="panel-heading"><div><h2>Laporan terbaru</h2><p>Aktivitas laporan barang yang baru masuk.</p></div><a class="text-link" href="<?= e(url('admin/barang.php')) ?>">Lihat semua →</a></div><div class="table-wrap"><table><thead><tr><th>Kode</th><th>Judul</th><th>Jenis</th><th>Kategori</th><th>Status</th><th>Aksi</th></tr></thead><tbody><?php foreach($recent as $r): ?><tr><td><?= e($r['kode_laporan']) ?></td><td><?= e($r['judul']) ?></td><td><?= $r['jenis_laporan']==='hilang'?'Hilang':'Ditemukan' ?></td><td><?= e($r['nama_kategori']) ?></td><td><span class="status-pill status-<?= e($r['status_laporan']) ?>"><?= e(status_label($r['status_laporan'])) ?></span></td><td><a class="text-link" href="<?= e(url('admin/edit_barang.php?id='.(int)$r['id_barang'])) ?>">Kelola</a></td></tr><?php endforeach; ?><?php if(!$recent): ?><tr><td colspan="6" class="table-empty">Belum ada laporan.</td></tr><?php endif; ?></tbody></table></div></section>
+<?php require dirname(__DIR__).'/includes/admin_footer.php'; ?>

@@ -1,0 +1,10 @@
+<?php
+declare(strict_types=1);
+require_once dirname(__DIR__) . '/config/bootstrap.php'; require_admin();
+$categories=$pdo->query("SELECT k.id_kategori,k.nama_kategori,k.deskripsi,k.created_at,COUNT(b.id_barang) AS total_barang FROM kategori_barang k LEFT JOIN barang b ON b.id_kategori=k.id_kategori GROUP BY k.id_kategori,k.nama_kategori,k.deskripsi,k.created_at ORDER BY k.nama_kategori")->fetchAll();
+$adminTitle='Kategori Barang';require dirname(__DIR__).'/includes/admin_header.php';
+?>
+<div class="admin-heading"><div><span class="eyebrow">Pengaturan data</span><h1>Kategori Barang</h1><p>Kategori digunakan untuk mengelompokkan laporan barang.</p></div></div>
+<div class="two-column-admin"><section class="admin-panel"><div class="panel-heading"><div><h2>Tambah kategori</h2><p>Masukkan kategori baru.</p></div></div><form class="stack-form" method="post" action="<?= e(url('proses/simpan_kategori.php')) ?>"><?= csrf_field() ?><label>Nama kategori<input name="nama_kategori" maxlength="80" required placeholder="Contoh: Perlengkapan Kuliah"></label><label>Deskripsi (opsional)<textarea name="deskripsi" rows="3" maxlength="255"></textarea></label><button class="button button-primary" type="submit">Simpan Kategori</button></form></section>
+<section class="admin-panel"><div class="panel-heading"><div><h2>Daftar kategori</h2><p><?= count($categories) ?> kategori tersedia.</p></div></div><div class="category-list"><?php foreach($categories as $cat): ?><div class="category-row"><div><strong><?= e($cat['nama_kategori']) ?></strong><small><?= e($cat['deskripsi'] ?? '') ?> · <?= (int)$cat['total_barang'] ?> laporan</small></div><form method="post" action="<?= e(url('proses/hapus_kategori.php')) ?>"><?= csrf_field() ?><input type="hidden" name="id_kategori" value="<?= (int)$cat['id_kategori'] ?>"><button class="button button-small button-danger-outline" type="submit" data-confirm="Hapus kategori ini? Kategori yang masih dipakai laporan tidak dapat dihapus.">Hapus</button></form></div><?php endforeach; ?></div></section></div>
+<?php require dirname(__DIR__).'/includes/admin_footer.php'; ?>
