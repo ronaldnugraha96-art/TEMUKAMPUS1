@@ -1,0 +1,59 @@
+erDiagram
+    KATEGORI_BARANG ||--o{ BARANG : memiliki
+    ADMIN_USERS ||--o{ BARANG : memverifikasi
+    BARANG ||--|| TRACKING_LAPORAN : dilacak
+    BARANG ||--o{ KLAIM_BARANG : diklaim
+    KLAIM_BARANG ||--o{ RIWAYAT_KLAIM : memiliki
+    BARANG ||--o{ RIWAYAT_STATUS : memiliki
+    ADMIN_USERS ||--o{ RIWAYAT_STATUS : mengubah
+    ADMIN_USERS ||--o{ RIWAYAT_KLAIM : memeriksa
+
+    KATEGORI_BARANG {
+        int id_kategori PK
+        varchar nama_kategori
+        varchar deskripsi
+    }
+    ADMIN_USERS {
+        int id_admin PK
+        varchar nama_admin
+        varchar username
+        varchar password_hash
+    }
+    BARANG {
+        int id_barang PK
+        varchar kode_laporan
+        int id_kategori FK
+        enum jenis_laporan
+        varchar judul
+        text deskripsi
+        date tanggal_kejadian
+        varchar lokasi_kejadian
+        enum status_laporan
+        int id_admin_verifikasi FK
+    }
+    TRACKING_LAPORAN {
+        int id_tracking PK
+        int id_barang FK
+        char token_hash
+    }
+    KLAIM_BARANG {
+        int id_klaim PK
+        varchar kode_klaim
+        int id_barang FK
+        varchar nama_pemohon
+        text bukti_kepemilikan
+        enum status_klaim
+        int id_admin_verifikasi FK
+    }
+    RIWAYAT_STATUS {
+        int id_riwayat PK
+        int id_barang FK
+        enum status_baru
+        int id_admin FK
+    }
+    RIWAYAT_KLAIM {
+        int id_riwayat_klaim PK
+        int id_klaim FK
+        enum status_baru
+        int id_admin FK
+    }
