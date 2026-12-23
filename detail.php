@@ -1,0 +1,13 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__.'/config/bootstrap.php';
+$id=filter_input(INPUT_GET,'id',FILTER_VALIDATE_INT);if(!$id||$id<1){http_response_code(404);exit('Barang tidak ditemukan.');}
+$stmt=$pdo->prepare("SELECT b.*,k.nama_kategori FROM barang b JOIN kategori_barang k ON k.id_kategori=b.id_kategori WHERE b.id_barang=:id AND b.status_laporan IN ('diterbitkan','selesai') LIMIT 1");$stmt->execute(['id'=>$id]);$item=$stmt->fetch();
+if(!$item){http_response_code(404);$pageTitle='Barang tidak ditemukan';require __DIR__.'/includes/public_header.php';echo '<main class="container section"><div class="empty-state"><h2>Barang tidak ditemukan</h2><p>Laporan tidak tersedia atau belum diterbitkan.</p><a class="button button-primary" href="'.e(url()).'">Kembali</a></div></main>';require __DIR__.'/includes/public_footer.php';exit;}
+$pageTitle=$item['judul'];require __DIR__.'/includes/public_header.php';
+?>
+<main class="container section"><a class="back-link" href="<?= e(url()) ?>">← Kembali ke daftar barang</a><article class="detail-layout"><div><?php if($item['foto_path']): ?><img class="detail-photo" src="<?= e(UPLOAD_URL.'/'.$item['foto_path']) ?>" alt="Foto <?= e($item['judul']) ?>"><?php else: ?><div class="detail-photo photo-placeholder">Foto tidak tersedia</div><?php endif; ?></div><div class="detail-content"><span class="type-badge <?= $item['jenis_laporan']==='hilang'?'badge-lost':'badge-found' ?>"><?= $item['jenis_laporan']==='hilang'?'Barang Hilang':'Barang Ditemukan' ?></span><span class="category-label block-label"><?= e($item['nama_kategori']) ?></span><h1><?= e($item['judul']) ?></h1><p><?= nl2br(e($item['deskripsi'])) ?></p><dl class="detail-list"><dt>Kode laporan</dt><dd><?= e($item['kode_laporan']) ?></dd><dt>Tanggal kejadian</dt><dd><?= e(date('d F Y',strtotime($item['tanggal_kejadian']))) ?></dd><dt>Lokasi kejadian</dt><dd><?= e($item['lokasi_kejadian']) ?></dd><dt>Status</dt><dd><span class="status-pill <?= $item['status_laporan']==='selesai'?'status-selesai':'status-diterbitkan' ?>"><?= e(status_label($item['status_laporan'])) ?></span></dd></dl>
+<div class="privacy-note">Informasi kontak pelapor tidak ditampilkan kepada publik. Gunakan proses klaim jika Anda merasa barang temuan ini adalah milik Anda.</div>
+<div class="detail-actions"><?php if($item['jenis_laporan']==='ditemukan'&&$item['status_laporan']==='diterbitkan'): ?><a class="button button-primary" href="<?= e(url('ajukan_klaim.php?id='.(int)$item['id_barang'])) ?>">Ajukan Klaim Kepemilikan</a><?php endif; ?><a class="button button-secondary" href="<?= e(url('lacak.php')) ?>">Lacak Status</a></div>
+</div></article></main>
+<?php require __DIR__.'/includes/public_footer.php'; ?>
